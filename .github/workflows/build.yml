@@ -1,0 +1,64 @@
+name: build-so
+
+on:
+  workflow_dispatch: # 仅手动触发；正式 release 以本地构建产物为准（见 README「发版」）
+
+permissions:
+  contents: read
+
+jobs:
+  glibc-x86_64:
+    runs-on: ubuntu-latest
+    container: debian:bullseye-slim
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (bullseye, glibc 2.31 -> 最高符号 GLIBC_2.30)
+        run: bash scripts/build-glibc-container.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libsbxfusion-glibc-x86_64.so
+          path: dist/libsbxfusion-glibc-x86_64.so
+          if-no-files-found: error
+
+  glibc-aarch64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+      - name: Build (zig link, glibc 2.17 baseline)
+        run: bash scripts/build-glibc-arm64.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libsbxfusion-glibc-aarch64.so
+          path: dist/libsbxfusion-glibc-aarch64.so
+          if-no-files-found: error
+
+  musl-x86_64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install musl toolchain
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup target add x86_64-unknown-linux-musl
+      - name: Build
+        run: bash scripts/build-musl-x64.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libsbxfusion-musl-x86_64.so
+          path: dist/libsbxfusion-musl-x86_64.so
+          if-no-files-found: error
+
+  musl-aarch64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-unknown-linux-musl
+      - name: Build
+        run: bash scripts/build-musl-arm64.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libsbxfusion-musl-aarch64.so
+          path: dist/libsbxfusion-musl-aarch64.so
+          if-no-files-found: error

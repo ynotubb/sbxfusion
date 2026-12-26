@@ -1,0 +1,60 @@
+[package]
+name = "sbxfusion"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "sbxfusion"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "shoesrun"
+path = "src/bin/shoesrun.rs"
+
+[[bin]]
+name = "parse_check"
+path = "src/bin/parse_check.rs"
+
+[profile.release]
+opt-level = 2
+lto = false
+codegen-units = 16
+strip = "symbols"
+
+[dependencies]
+shoes = { path = "shoes", features = ["ffi"] }
+libcfd = { path = "vendor/libcfd" }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "time", "sync", "macros", "fs"] }
+tokio-util = { version = "0.7", features = ["compat", "io"] }
+futures-util = { version = "0.3", features = ["io"] }
+bytes = "1"
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+serde_json = "1"
+serde_yaml = "0.9"
+rustls = "=0.23.49"
+tokio-rustls = "0.26"
+webpki-roots = "1"
+tonic = { version = "0.12", features = ["tls-webpki-roots"] }
+prost = "0.13"
+sysinfo = "0.30"
+libc = "0.2"
+
+[patch.crates-io]
+# REALITY patches on stable rustls: reality/0.23.49-b2228364e2f5. Pins the patched commit, not the branch.
+rustls = { git = "https://github.com/cfal/rustls", rev = "6703a28b844bfe36708a2f65f92f58856d2ddea7" }
+blake3 = { git = "https://github.com/cfal/BLAKE3", rev = "965662a46e25fbc2adaffe9891989c08e3d4930d" }
+# Preserves empty DATA probes and stream-scoped HEADERS limits for Shoes and Hickory.
+h3 = { git = "https://github.com/cfal/h3", rev = "0499e8647bf4d95d2658370feadeeea900638502" }
+h3-quinn = { git = "https://github.com/cfal/h3", rev = "0499e8647bf4d95d2658370feadeeea900638502" }
+# Preserves transport failover, bounded receive progress and scoped DoH driver retirement.
+hickory-net = { git = "https://github.com/cfal/hickory-dns", rev = "1d80934f6b203f6e620cabe3378a6923ad059973" }
+hickory-proto = { git = "https://github.com/cfal/hickory-dns", rev = "1d80934f6b203f6e620cabe3378a6923ad059973" }
+hickory-resolver = { git = "https://github.com/cfal/hickory-dns", rev = "1d80934f6b203f6e620cabe3378a6923ad059973" }
+# Preserves TCP ACK sequences during retransmission.
+smoltcp = { git = "https://github.com/cfal/smoltcp", rev = "8b79b32f2f054b0b584cb5b1712f28cd295ec4f8" }
+# Releases handle_incoming locks before I/O, keeps persistent keepalive active after expiry,
+# preserves handshake confirmation and session ordering, and ignores cookie reply send errors.
+gotatun = { git = "https://github.com/cfal/gotatun", rev = "9e8358258197662ff328854369b881b0dd3c35ef" }
